@@ -1,0 +1,413 @@
+{
+  "name": "Clima Automatizado",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "=hours",
+              "triggerAtMinute": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -160,
+        -192
+      ],
+      "id": "fe34b874-cad2-48d9-93a1-974e09d63f3a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.open-meteo.com/v1/forecast?latitude={{ $json.lat }}&longitude={{ $json.lon }}&current_weather=true",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        272,
+        -192
+      ],
+      "id": "c9f5fabd-3016-4fb9-9d4e-5e396e08621b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const weather = $json.current_weather;\nconst ciudad = $('Code in JavaScript1').item.json.ciudad;\n\nreturn [\n  {\n    json: {\n      ciudad: ciudad,\n      temperatura: weather.temperature,\n      viento: weather.windspeed,\n      mensaje: `${ciudad}: ${weather.temperature}°C con viento de ${weather.windspeed} km/h`\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -208
+      ],
+      "id": "e326a8ef-54ba-47fa-be86-304c5b505a4e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "7601605971",
+        "text": "={{ $json.content.parts[0].text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1872,
+        -16
+      ],
+      "id": "95a0a7e6-78fb-42ea-a7b3-d4576a34cc41",
+      "name": "Send a text message",
+      "webhookId": "3a7b9a68-0577-4f2a-b0cc-a4e346ad48f3",
+      "credentials": {
+        "telegramApi": {
+          "id": "T6WO9fIMmOcCagvL",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $('Code in JavaScript').item.json.mensaje }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1488,
+        -96
+      ],
+      "id": "5e01aa23-5406-4707-a43c-48db436d677c",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "AS64lEvlH7AgHdef",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a13d7583-b007-4644-b54e-03b5e4b60c1a",
+              "leftValue": "={{ $json.temperatura }}",
+              "rightValue": 30,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1216,
+        -208
+      ],
+      "id": "303e4940-78e9-4cae-bd42-d522af97af5c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "7601605971",
+        "text": "=🚨 ¡ALERTA DE CALOR! La temperatura en Bucaramanga es de {{ $json.temperatura }}°C ¡Hidratate y evita el sol directo!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1488,
+        -304
+      ],
+      "id": "5c2d96b2-70e7-4654-8cdb-fb0aa7b8a0e3",
+      "name": "Send a text message1",
+      "webhookId": "005e7b23-fc50-4803-8b5c-b10ec7382cd6",
+      "credentials": {
+        "telegramApi": {
+          "id": "T6WO9fIMmOcCagvL",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { ciudad: \"Bucaramanga\", lat: 7.125, lon: -73.1198 } },\n  { json: { ciudad: \"Bogotá\", lat: 4.711, lon: -74.0721 } },\n  { json: { ciudad: \"Medellín\", lat: 6.2442, lon: -75.5812 } },\n  { json: { ciudad: \"Cali\", lat: 3.4516, lon: -76.5320 } }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        -192
+      ],
+      "id": "542b5649-1438-4853-94f8-5263fd6be22b",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        480,
+        -192
+      ],
+      "id": "38ec6400-4eec-480f-8941-cdfa266aad90",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me",
+      "typeVersion": 1,
+      "position": [
+        688,
+        16
+      ],
+      "id": "9111a000-2955-48ba-bc08-73217ca054a2"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13tmxxk_hn9L7BJH0eroQUFV3O6M74r79422P5qrCJfU",
+          "mode": "list",
+          "cachedResultName": "Historial Clima",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13tmxxk_hn9L7BJH0eroQUFV3O6M74r79422P5qrCJfU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13tmxxk_hn9L7BJH0eroQUFV3O6M74r79422P5qrCJfU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ new Date().toLocaleString('es-CO') }}",
+            "Ciudad": "={{ $json.ciudad }}",
+            "Temperatura": "={{ $json.temperatura }}",
+            "Viento": "={{ $json.viento }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Ciudad",
+              "displayName": "Ciudad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Temperatura",
+              "displayName": "Temperatura",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Viento",
+              "displayName": "Viento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        -208
+      ],
+      "id": "a6481866-1205-4ada-8f16-6ed919a05e3b",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "UfvlYcbLgthRy8WM",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Replace Me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2ccbdc52-2e00-42f8-9095-2a6af9cb5ec1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1a2850d68970d4b53782665239de2cec0cfedfb67f0ceccfca43385ea5ace523"
+  },
+  "id": "XLq40kp7sr2oKXJW",
+  "tags": []
+}
